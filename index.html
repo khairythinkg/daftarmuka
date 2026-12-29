@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Daftar Wajah Pelajar (Offline)</title>
+  <title>Daftar Wajah Pelajar - MIA</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -99,7 +99,6 @@
       display: block;
     }
 
-    /* Hanya mirror untuk kamera depan */
     video.mirror {
       transform: scaleX(-1);
     }
@@ -119,7 +118,7 @@
     .status {
       font-size: 0.85rem;
       text-align: center;
-      padding: 8px;
+      padding: 10px;
       border-radius: 8px;
       margin-bottom: 14px;
       background: rgba(15, 23, 42, 0.6);
@@ -208,8 +207,8 @@
 <body>
 
   <div class="container">
-    <h1>Daftar Wajah Pelajar (Offline)</h1>
-    <p class="subtitle">Simpan gambar mengikut UID ke folder <strong>faces/</strong></p>
+    <h1>Daftar Wajah Pelajar</h1>
+    <p class="subtitle">Simpan terus ke Google Drive mengikut <strong>UID.jpg</strong></p>
 
     <div class="form-group">
       <label for="uidInput">UID Kad NFC / No. ID Pelajar</label>
@@ -225,7 +224,6 @@
 
     <div id="status" class="status">Memulakan kamera...</div>
 
-    <!-- Kawalan sebelum ambil gambar -->
     <div id="liveControls">
       <div class="btn-row">
         <button id="switchBtn" type="button" class="btn-secondary">🔄 Tukar Kamera</button>
@@ -233,23 +231,24 @@
       </div>
     </div>
 
-    <!-- Kawalan selepas ambil gambar -->
     <div id="previewControls" class="hidden">
       <div class="btn-row">
         <button id="retakeBtn" type="button" class="btn-danger">↩️ Ambil Semula</button>
-        <button id="saveBtn" type="button" class="btn-primary">💾 Muat Turun JPG</button>
+        <button id="saveBtn" type="button" class="btn-primary">☁️ Simpan ke Drive</button>
       </div>
     </div>
 
     <p class="note">
-      Nama fail akan disimpan secara automatik sebagai <strong>UID.jpg</strong>.<br>
-      Gunakan pelayar Chrome / Safari melalui <strong>HTTPS</strong> atau <strong>localhost</strong> supaya kamera dibenarkan.
+      Gambar akan dihantar terus ke folder Google Drive sebagai <strong>UID.jpg</strong>.<br>
+      Jika UID sudah wujud, gambar lama akan digantikan secara automatik.
     </p>
   </div>
 
   <canvas id="canvas" class="hidden"></canvas>
 
   <script>
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwG4LGn6zdpnUmB7yD1aQD_CiGi8yQKGliHahPvxBqG09w3MHwEM87dHm2Icvq8vzY/exec';
+
     const video = document.getElementById('video');
     const canvas = document.getElementById('canvas');
     const preview = document.getElementById('preview');
@@ -267,7 +266,6 @@
     const saveBtn = document.getElementById('saveBtn');
 
     let currentStream = null;
-    // Default kamera belakang ('environment')
     let facingMode = 'environment';
     let capturedDataUrl = '';
 
@@ -300,7 +298,6 @@
         currentStream = await navigator.mediaDevices.getUserMedia(constraints);
         video.srcObject = currentStream;
 
-        // Pastikan mirror hanya aktif untuk kamera depan
         if (facingMode === 'user') {
           video.classList.add('mirror');
           camLabel.textContent = 'Kamera: Depan';
@@ -314,6 +311,15 @@
         console.error(err);
         setStatus('Gagal akses kamera. Semak kebenaran kamera atau HTTPS.', 'err');
       }
+    }
+
+    function resetToCamera() {
+      capturedDataUrl = '';
+      preview.classList.add('hidden');
+      video.classList.remove('hidden');
+      faceGuide.classList.remove('hidden');
+      previewControls.classList.add('hidden');
+      liveControls.classList.remove('hidden');
     }
 
     switchBtn.addEventListener('click', () => {
@@ -338,7 +344,6 @@
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext('2d');
 
-      // Tidak perlu flip untuk kamera belakang; simpan imej asal tidak terbalik
       if (facingMode === 'user') {
         ctx.translate(canvas.width, 0);
         ctx.scale(-1, 1);
@@ -360,20 +365,12 @@
     });
 
     retakeBtn.addEventListener('click', () => {
-      capturedDataUrl = '';
-      preview.classList.add('hidden');
-      video.classList.remove('hidden');
-      faceGuide.classList.remove('hidden');
-
-      previewControls.classList.add('hidden');
-      liveControls.classList.remove('hidden');
-
+      resetToCamera();
       setStatus('Kamera sedia. Sila ambil gambar semula.');
     });
 
-    saveBtn.addEventListener('click', () => {
+    saveBtn.addEventListener('click', async () => {
       const rawUid = uidInput.value.trim();
-      // Bersihkan aksara yang tidak sah untuk nama fail
       const cleanUid = rawUid.replace(/[^a-zA-Z0-9_-]/g, '');
 
       if (!cleanUid || !capturedDataUrl) {
@@ -381,26 +378,41 @@
         return;
       }
 
-      const link = document.createElement('a');
-      link.href = capturedDataUrl;
-      link.download = `${cleanUid}.jpg`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      saveBtn.disabled = true;
+      retakeBtn.disabled = true;
+      saveBtn.textContent = '⏳ Menyimpan...';
+      setStatus(`Menghantar ${cleanUid}.jpg ke Google Drive...`);
 
-      setStatus(`Fail ${cleanUid}.jpg berjaya dimuat turun!`, 'ok');
+      try {
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            uid: cleanUid,
+            image: capturedDataUrl
+          })
+        });
 
-      // Kosongkan input & kembali ke kamera untuk pelajar seterusnya
-      uidInput.value = '';
-      preview.classList.add('hidden');
-      video.classList.remove('hidden');
-      faceGuide.classList.remove('hidden');
-      previewControls.classList.add('hidden');
-      liveControls.classList.remove('hidden');
-      uidInput.focus();
+        const result = await res.json();
+
+        if (result.status === 'ok') {
+          setStatus(`Berjaya simpan ${result.fileName} ke Google Drive!`, 'ok');
+          uidInput.value = '';
+          resetToCamera();
+          uidInput.focus();
+        } else {
+          setStatus('Ralat Drive: ' + result.message, 'err');
+        }
+      } catch (err) {
+        console.error(err);
+        setStatus('Gagal sambung ke Google Drive. Semak sambungan internet.', 'err');
+      } finally {
+        saveBtn.disabled = false;
+        retakeBtn.disabled = false;
+        saveBtn.textContent = '☁️ Simpan ke Drive';
+      }
     });
 
-    // Mulakan kamera apabila halaman dibuka
     window.addEventListener('load', startCamera);
   </script>
 </body>
