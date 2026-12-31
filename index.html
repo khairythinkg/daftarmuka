@@ -55,30 +55,91 @@
       margin-bottom: 16px;
     }
 
+    .step-badge {
+      display: inline-block;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 0.72rem;
+      width: 18px;
+      height: 18px;
+      line-height: 18px;
+      text-align: center;
+      border-radius: 50%;
+      margin-right: 6px;
+    }
+
     .form-group {
-      margin-bottom: 14px;
+      margin-bottom: 12px;
+      position: relative;
     }
 
     label {
-      display: block;
-      font-size: 0.85rem;
-      color: var(--muted);
+      display: flex;
+      align-items: center;
+      font-size: 0.84rem;
+      color: var(--text);
       margin-bottom: 6px;
+      font-weight: 500;
     }
 
-    input[type="text"] {
+    input[type="text"], select {
       width: 100%;
-      padding: 12px 14px;
+      padding: 11px 13px;
       border-radius: 10px;
       border: 1px solid #475569;
       background: #0f172a;
       color: var(--text);
-      font-size: 1rem;
+      font-size: 0.95rem;
       outline: none;
     }
 
-    input[type="text"]:focus {
+    input[type="text"]:focus, select:focus {
       border-color: var(--accent);
+    }
+
+    input[readonly] {
+      opacity: 0.8;
+      background: #0b1220;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .suggestions {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #0f172a;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      max-height: 220px;
+      overflow-y: auto;
+      z-index: 50;
+      margin-top: 4px;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .suggestion-item {
+      padding: 10px 12px;
+      border-bottom: 1px solid #1e293b;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+
+    .suggestion-item:hover {
+      background: #1e293b;
+    }
+
+    .suggestion-item small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.75rem;
+      margin-top: 2px;
     }
 
     .camera-wrapper {
@@ -88,7 +149,8 @@
       background: #000;
       border-radius: 12px;
       overflow: hidden;
-      margin-bottom: 14px;
+      margin-top: 6px;
+      margin-bottom: 12px;
       border: 2px solid #334155;
     }
 
@@ -116,7 +178,7 @@
     }
 
     .status {
-      font-size: 0.85rem;
+      font-size: 0.84rem;
       text-align: center;
       padding: 10px;
       border-radius: 8px;
@@ -139,7 +201,7 @@
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 10px;
-      margin-bottom: 10px;
+      margin-bottom: 8px;
     }
 
     button {
@@ -155,29 +217,16 @@
     }
 
     button:disabled {
-      opacity: 0.45;
+      opacity: 0.4;
       cursor: not-allowed;
+      filter: grayscale(40%);
     }
 
-    .btn-primary {
-      background: var(--accent);
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: var(--accent-hover);
-    }
-
-    .btn-secondary {
-      background: var(--secondary);
-    }
-
-    .btn-secondary:hover:not(:disabled) {
-      background: #475569;
-    }
-
-    .btn-danger {
-      background: var(--danger);
-    }
+    .btn-primary { background: var(--accent); }
+    .btn-primary:hover:not(:disabled) { background: var(--accent-hover); }
+    .btn-secondary { background: var(--secondary); }
+    .btn-secondary:hover:not(:disabled) { background: #475569; }
+    .btn-danger { background: var(--danger); }
 
     .cam-label {
       position: absolute;
@@ -191,16 +240,14 @@
       pointer-events: none;
     }
 
-    .hidden {
-      display: none !important;
-    }
+    .hidden { display: none !important; }
 
     .note {
-      margin-top: 12px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: var(--muted);
-      line-height: 1.45;
       text-align: center;
+      margin-top: 8px;
+      line-height: 1.4;
     }
   </style>
 </head>
@@ -208,11 +255,38 @@
 
   <div class="container">
     <h1>Daftar Wajah Pelajar</h1>
-    <p class="subtitle">Simpan terus ke Google Drive mengikut <strong>UID.jpg</strong></p>
+    <p class="subtitle">Simpan ke Google Drive ikut <strong>UID.jpg</strong> &amp; sync Sheet</p>
 
+    <!-- LANGKAH 1: PILIH KELAS -->
     <div class="form-group">
-      <label for="uidInput">UID Kad NFC / No. ID Pelajar</label>
-      <input type="text" id="uidInput" placeholder="Imbas kad atau taip UID (cth: 12345678)" autocomplete="off" autofocus />
+      <label for="classSelect"><span class="step-badge">1</span> Pilih Kelas</label>
+      <select id="classSelect" disabled>
+        <option value="">Memuatkan senarai kelas...</option>
+      </select>
+    </div>
+
+    <!-- LANGKAH 2: CARI NAMA ATAU IC -->
+    <div class="form-group">
+      <label for="searchInput"><span class="step-badge">2</span> Cari Nama atau No. K/P (IC)</label>
+      <input type="text" id="searchInput" placeholder="Pilih kelas dahulu..." autocomplete="off" disabled />
+      <div id="suggestions" class="suggestions hidden"></div>
+    </div>
+
+    <!-- MAKLUMAT AUTO-ISI & WAJIB UID -->
+    <div class="row-2">
+      <div class="form-group">
+        <label for="icInput">No. K/P (Auto)</label>
+        <input type="text" id="icInput" placeholder="Auto-isi" readonly />
+      </div>
+      <div class="form-group">
+        <label for="nfcUidInput">No. UID Kad NFC *</label>
+        <input type="text" id="nfcUidInput" placeholder="Wajib imbas / taip UID" autocomplete="off" />
+      </div>
+    </div>
+
+    <!-- LANGKAH 3: AMBIL GAMBAR -->
+    <div class="form-group" style="margin-bottom: 6px;">
+      <label><span class="step-badge">3</span> Ambil Gambar Wajah</label>
     </div>
 
     <div class="camera-wrapper">
@@ -222,12 +296,12 @@
       <div id="camLabel" class="cam-label">Kamera: Belakang</div>
     </div>
 
-    <div id="status" class="status">Memulakan kamera...</div>
+    <div id="status" class="status">Memulakan kamera &amp; memuatkan senarai...</div>
 
     <div id="liveControls">
       <div class="btn-row">
         <button id="switchBtn" type="button" class="btn-secondary">🔄 Tukar Kamera</button>
-        <button id="captureBtn" type="button" class="btn-primary">📸 Ambil Gambar</button>
+        <button id="captureBtn" type="button" class="btn-primary" disabled>🔒 Isi UID Dahulu</button>
       </div>
     </div>
 
@@ -239,15 +313,21 @@
     </div>
 
     <p class="note">
-      Gambar akan dihantar terus ke folder Google Drive sebagai <strong>UID.jpg</strong>.<br>
-      Jika UID sudah wujud, gambar lama akan digantikan secara automatik.
+      Butang <strong>Ambil Gambar</strong> hanya aktif selepas Kelas, Pelajar dan <strong>No. UID Kad NFC</strong> diisi.<br>
+      Fail disimpan sebagai <strong>UID.jpg</strong> &amp; direkod ke <strong>Lajur E</strong> Google Sheet.
     </p>
   </div>
 
   <canvas id="canvas" class="hidden"></canvas>
 
   <script>
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwG4LGn6zdpnUmB7yD1aQD_CiGi8yQKGliHahPvxBqG09w3MHwEM87dHm2Icvq8vzY/exec';
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbzHQuMhvCiQ9xJp_0gKRbDpHg7geoxw-auOjx_hBwut4OWuODBE6zG0kXKrlHazOzSIPA/exec';
+
+    const classSelect = document.getElementById('classSelect');
+    const searchInput = document.getElementById('searchInput');
+    const icInput = document.getElementById('icInput');
+    const nfcUidInput = document.getElementById('nfcUidInput');
+    const suggestionsEl = document.getElementById('suggestions');
 
     const video = document.getElementById('video');
     const canvas = document.getElementById('canvas');
@@ -255,7 +335,6 @@
     const faceGuide = document.getElementById('faceGuide');
     const camLabel = document.getElementById('camLabel');
     const statusEl = document.getElementById('status');
-    const uidInput = document.getElementById('uidInput');
 
     const liveControls = document.getElementById('liveControls');
     const previewControls = document.getElementById('previewControls');
@@ -265,6 +344,8 @@
     const retakeBtn = document.getElementById('retakeBtn');
     const saveBtn = document.getElementById('saveBtn');
 
+    let allStudents = [];
+    let selectedClass = '';
     let currentStream = null;
     let facingMode = 'environment';
     let capturedDataUrl = '';
@@ -273,6 +354,150 @@
       statusEl.textContent = msg;
       statusEl.className = 'status' + (type ? ' ' + type : '');
     }
+
+    function playSuccessFeedback() {
+      if (navigator.vibrate) {
+        navigator.vibrate([120, 60, 120]);
+      }
+
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.15, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.18);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start();
+        osc.stop(ctx.currentTime + 0.18);
+      } catch (err) {
+        console.warn('Audio bip tidak disokong:', err);
+      }
+    }
+
+    function updateCaptureButtonState() {
+      const hasClass = Boolean(classSelect.value);
+      const hasStudent = Boolean(icInput.value.trim());
+      const hasUid = Boolean(nfcUidInput.value.trim());
+
+      if (hasClass && hasStudent && hasUid) {
+        captureBtn.disabled = false;
+        captureBtn.textContent = '📸 Ambil Gambar';
+      } else {
+        captureBtn.disabled = true;
+        captureBtn.textContent = !hasUid ? '🔒 Isi UID Dahulu' : '🔒 Pilih Pelajar';
+      }
+    }
+
+    async function loadStudents() {
+      try {
+        const res = await fetch(GAS_URL);
+        const data = await res.json();
+        if (data.status === 'ok' && Array.isArray(data.students)) {
+          allStudents = data.students;
+          const classes = [...new Set(allStudents.map(s => s.kelas))];
+
+          classSelect.innerHTML = '<option value="">-- Pilih Kelas --</option>';
+          classes.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c;
+            opt.textContent = c;
+            classSelect.appendChild(opt);
+          });
+
+          classSelect.disabled = false;
+          setStatus(`Sedia! ${allStudents.length} pelajar dimuatkan. Sila pilih kelas.`, 'ok');
+        } else {
+          setStatus('Gagal baca senarai Google Sheet.', 'err');
+        }
+      } catch (err) {
+        console.error(err);
+        setStatus('Ralat sambungan ke Google Sheet. Semak deployment GAS.', 'err');
+      }
+      updateCaptureButtonState();
+    }
+
+    function renderSuggestions() {
+      const cls = classSelect.value;
+      const q = searchInput.value.trim().toLowerCase();
+
+      if (!cls) {
+        suggestionsEl.classList.add('hidden');
+        return;
+      }
+
+      const filtered = allStudents.filter(s => {
+        const matchClass = s.kelas === cls;
+        const matchQuery = !q || s.nama.toLowerCase().includes(q) || s.ic.includes(q);
+        return matchClass && matchQuery;
+      });
+
+      if (filtered.length === 0) {
+        suggestionsEl.classList.add('hidden');
+        return;
+      }
+
+      suggestionsEl.innerHTML = '';
+      filtered.forEach(s => {
+        const div = document.createElement('div');
+        div.className = 'suggestion-item';
+        const uidTag = s.uid ? ` • UID: ${s.uid}` : '';
+        div.innerHTML = `<strong>${s.nama}</strong><small>IC: ${s.icDisplay}${uidTag}</small>`;
+        div.addEventListener('click', () => {
+          searchInput.value = s.nama;
+          icInput.value = s.ic;
+          selectedClass = s.kelas;
+          nfcUidInput.value = s.uid || '';
+          suggestionsEl.classList.add('hidden');
+          updateCaptureButtonState();
+
+          if (s.uid) {
+            setStatus(`Dipilih: ${s.nama} (${s.uid}.jpg)`, 'ok');
+          } else {
+            setStatus(`Dipilih: ${s.nama}. Sila imbas/taip No. UID Kad NFC.`, '');
+            nfcUidInput.focus();
+          }
+        });
+        suggestionsEl.appendChild(div);
+      });
+      suggestionsEl.classList.remove('hidden');
+    }
+
+    classSelect.addEventListener('change', () => {
+      selectedClass = classSelect.value;
+      searchInput.value = '';
+      icInput.value = '';
+      nfcUidInput.value = '';
+
+      if (selectedClass) {
+        searchInput.disabled = false;
+        searchInput.placeholder = `Taip nama atau IC dalam kelas ${selectedClass}...`;
+        renderSuggestions();
+        searchInput.focus();
+      } else {
+        searchInput.disabled = true;
+        searchInput.placeholder = 'Pilih kelas dahulu...';
+        suggestionsEl.classList.add('hidden');
+      }
+      updateCaptureButtonState();
+    });
+
+    searchInput.addEventListener('input', renderSuggestions);
+    searchInput.addEventListener('focus', renderSuggestions);
+    nfcUidInput.addEventListener('input', updateCaptureButtonState);
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.form-group')) {
+        suggestionsEl.classList.add('hidden');
+      }
+    });
 
     function stopCamera() {
       if (currentStream) {
@@ -283,21 +508,12 @@
 
     async function startCamera() {
       stopCamera();
-      setStatus('Memulakan kamera...');
-
       try {
-        const constraints = {
-          video: {
-            facingMode: { ideal: facingMode },
-            width: { ideal: 640 },
-            height: { ideal: 480 }
-          },
+        currentStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: facingMode }, width: { ideal: 640 }, height: { ideal: 480 } },
           audio: false
-        };
-
-        currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+        });
         video.srcObject = currentStream;
-
         if (facingMode === 'user') {
           video.classList.add('mirror');
           camLabel.textContent = 'Kamera: Depan';
@@ -305,11 +521,9 @@
           video.classList.remove('mirror');
           camLabel.textContent = 'Kamera: Belakang';
         }
-
-        setStatus('Kamera sedia. Pastikan wajah berada dalam bulatan.', 'ok');
       } catch (err) {
         console.error(err);
-        setStatus('Gagal akses kamera. Semak kebenaran kamera atau HTTPS.', 'err');
+        setStatus('Gagal akses kamera. Semak kebenaran kamera.', 'err');
       }
     }
 
@@ -320,6 +534,7 @@
       faceGuide.classList.remove('hidden');
       previewControls.classList.add('hidden');
       liveControls.classList.remove('hidden');
+      updateCaptureButtonState();
     }
 
     switchBtn.addEventListener('click', () => {
@@ -328,13 +543,24 @@
     });
 
     captureBtn.addEventListener('click', () => {
-      const uid = uidInput.value.trim();
-      if (!uid) {
-        setStatus('Sila masukkan atau imbas UID pelajar terlebih dahulu.', 'err');
-        uidInput.focus();
+      const icVal = icInput.value.trim();
+      const nfcUid = nfcUidInput.value.trim();
+
+      if (!classSelect.value) {
+        setStatus('Langkah 1: Sila pilih kelas dahulu.', 'err');
+        classSelect.focus();
         return;
       }
-
+      if (!icVal) {
+        setStatus('Langkah 2: Sila pilih nama atau IC pelajar dahulu.', 'err');
+        searchInput.focus();
+        return;
+      }
+      if (!nfcUid) {
+        setStatus('Sila imbas atau taip No. UID Kad NFC dahulu.', 'err');
+        nfcUidInput.focus();
+        return;
+      }
       if (!video.videoWidth || !video.videoHeight) {
         setStatus('Kamera belum bersedia. Sila tunggu sebentar.', 'err');
         return;
@@ -343,12 +569,10 @@
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       const ctx = canvas.getContext('2d');
-
       if (facingMode === 'user') {
         ctx.translate(canvas.width, 0);
         ctx.scale(-1, 1);
       }
-
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
 
       capturedDataUrl = canvas.toDataURL('image/jpeg', 0.9);
@@ -357,11 +581,10 @@
       video.classList.add('hidden');
       faceGuide.classList.add('hidden');
       preview.classList.remove('hidden');
-
       liveControls.classList.add('hidden');
       previewControls.classList.remove('hidden');
 
-      setStatus(`Pratonton sedia untuk UID: ${uid}.jpg`, 'ok');
+      setStatus(`Pratonton sedia: ${nfcUid}.jpg`, 'ok');
     });
 
     retakeBtn.addEventListener('click', () => {
@@ -370,36 +593,43 @@
     });
 
     saveBtn.addEventListener('click', async () => {
-      const rawUid = uidInput.value.trim();
-      const cleanUid = rawUid.replace(/[^a-zA-Z0-9_-]/g, '');
+      const cleanIc = icInput.value.trim().replace(/[^a-zA-Z0-9_-]/g, '');
+      const nfcUid = nfcUidInput.value.trim();
 
-      if (!cleanUid || !capturedDataUrl) {
-        setStatus('UID atau gambar tidak sah.', 'err');
+      if (!cleanIc || !nfcUid || !capturedDataUrl) {
+        setStatus('Maklumat pelajar, UID atau gambar tidak sah.', 'err');
         return;
       }
 
       saveBtn.disabled = true;
       retakeBtn.disabled = true;
       saveBtn.textContent = '⏳ Menyimpan...';
-      setStatus(`Menghantar ${cleanUid}.jpg ke Google Drive...`);
+      setStatus(`Menghantar ${nfcUid}.jpg ke Google Drive & mengemas kini Lajur E...`);
 
       try {
         const res = await fetch(GAS_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
-            uid: cleanUid,
+            ic: cleanIc,
+            nfcUid: nfcUid,
+            kelas: selectedClass,
             image: capturedDataUrl
           })
         });
-
         const result = await res.json();
 
         if (result.status === 'ok') {
-          setStatus(`Berjaya simpan ${result.fileName} ke Google Drive!`, 'ok');
-          uidInput.value = '';
+          playSuccessFeedback();
+
+          const sheetMsg = result.sheetUpdated ? ' & UID disimpan ke Lajur E' : '';
+          setStatus(`Berjaya simpan ${result.fileName}${sheetMsg}!`, 'ok');
+
+          searchInput.value = '';
+          icInput.value = '';
+          nfcUidInput.value = '';
           resetToCamera();
-          uidInput.focus();
+          searchInput.focus();
         } else {
           setStatus('Ralat Drive: ' + result.message, 'err');
         }
@@ -413,7 +643,10 @@
       }
     });
 
-    window.addEventListener('load', startCamera);
+    window.addEventListener('load', () => {
+      startCamera();
+      loadStudents();
+    });
   </script>
 </body>
 </html>
